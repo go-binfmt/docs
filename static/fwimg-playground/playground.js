@@ -44,8 +44,13 @@
       $("convert").disabled = !ready;
       $("cancel").disabled = true;
       setStatus(m.message, true);
+    } else if (m.type === "output" && pending && m.id === pending.id) {
+      // The conversion is done; fwimg info of the input and of the output is
+      // still running, and the download does not wait for it.
+      showOutput(m.result, pending.name);
+      $("info").textContent = "(reading the input back...)";
     } else if (m.type === "done" && pending && m.id === pending.id) {
-      show(m.result, pending.name);
+      showInfo(m.result);
       pending = null;
       $("convert").disabled = false;
       $("cancel").disabled = true;
@@ -61,10 +66,15 @@
     }
   }
 
-  function show(r, name) {
-    $("args").textContent = "fwimg " + r.args.join(" ");
+  function showInfo(r) {
     $("info").textContent = r.info ? pretty(r.info) : (r.infoError || "(no info)");
     $("outinfo").textContent = r.outputInfo ? pretty(r.outputInfo) : "";
+  }
+
+  function showOutput(r, name) {
+    $("args").textContent = "fwimg " + r.args.join(" ");
+    $("info").textContent = "";
+    $("outinfo").textContent = "";
     $("stderr").textContent = r.stderr || "";
     const dl = $("download");
     if (blobURL) URL.revokeObjectURL(blobURL);
@@ -106,6 +116,7 @@
     if (!f) return setStatus("Choose a file first.", true);
     if (f.size === 0) return setStatus("The file is empty.", true);
     if (f.size > MAX_INPUT) return setStatus("The file is " + f.size + " bytes; the playground takes at most " + MAX_INPUT + " (32 MiB). Use the command-line tool for larger files.", true);
+    $("download").hidden = true; // the previous result is not this one's
     const rd = new FileReader();
     rd.onerror = () => setStatus("The file could not be read.", true);
     rd.onload = () => {
