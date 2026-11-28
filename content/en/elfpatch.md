@@ -26,7 +26,9 @@ elfpatch --dry-run --set-rpath '$ORIGIN/lib' bin/tool     # prints the change, w
 The library is `github.com/go-binfmt/elfpatch`: `Open`, `Parse`, `Patch`, and the
 `File` methods `Interpreter`, `Needed`, `Soname`, `Rpath`, `Runpath`,
 `SetInterpreter`, `SetRpath`, `AddRpath`, `RemoveRpath`, `RemoveNeeded`,
-`ReplaceNeeded`, `AddNeeded`, `SetSoname` and `ShrinkRpath`.
+`ReplaceNeeded`, `AddNeeded`, `SetSoname` and `ShrinkRpath`. Since v0.6.0,
+`ShrinkRpath` takes the list of allowed prefixes (`nil` for none), and
+`SplitColon` splits a colon-separated path list.
 
 ## In place, verified (phase 1) {#phase-1}
 
@@ -39,7 +41,8 @@ written. A value is never truncated.
 |---------------|----------|
 | `--print-interpreter`, `--print-rpath`, `--print-needed`, `--print-soname` | same output (`--print-soname` prints nothing, exit 0, when there is none or the file is not a shared object, as patchelf does) |
 | `--remove-rpath` | removes the entry (later dynamic entries shift down, as patchelf does) |
-| `--shrink-rpath` | drops directories that provide no `DT_NEEDED` library, and duplicates |
+| `--shrink-rpath` | as patchelf: keeps non-absolute entries (`$ORIGIN/...`), drops absolute or empty entries that provide no not-yet-found `DT_NEEDED` library (since v0.6.0) |
+| `--allowed-rpath-prefixes a:b` | with `--shrink-rpath`, also drops absolute entries under none of these prefixes (since v0.6.0) |
 | `--remove-needed` | removes the entries; no match is not an error |
 | `--version`, `--output FILE`, `--dry-run` | yes (`--dry-run` is ours) |
 
@@ -133,6 +136,15 @@ Since v0.5.0, `File.Sections()` returns the section headers (name, type, flags,
 address, file offset, size) in file order, read with the decoder the growing
 edits use; a section that lies outside the image is refused with `ErrCorrupt`,
 and an image without a section table (a stripped binary) with `ErrUnsupported`. [fwimg](../fwimg) uses it for `-j` / `-R`.
+
+## MIPS {#mips}
+
+Since v0.6.0, MIPS files are edited as patchelf edits them. Removing an entry
+in place keeps `DT_MIPS_RLD_MAP_REL` (relative to its own `.dynamic` slot)
+pointing at `.rld_map`, and the verifier refuses an edit that does not. Growth
+moves `.MIPS.xhash` together with `DT_MIPS_XHASH`, and `PT_MIPS_REGINFO` keeps
+describing `.reginfo`. CI runs the differential tests against patchelf on
+cross-built MIPS files under qemu.
 
 ## Tested against patchelf {#differential}
 
