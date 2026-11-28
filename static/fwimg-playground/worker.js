@@ -9,7 +9,16 @@
 
 importScripts("engine.js", "wasm_exec.js");
 
-let module = null;
+// Not called `module`: engine.js looks for a CommonJS `module`, and a top-level
+// `let module` of this script is a binding it must not trip over (the first
+// version of this file did, and the engine never loaded in a browser).
+let wasmModule = null;
+
+// bufferOf copies the output out of the engine's memory into a transferable
+// buffer of its own.
+function bufferOf(u8) {
+  return u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength);
+}
 
 self.onmessage = async (e) => {
   const m = e.data;
@@ -17,18 +26,29 @@ self.onmessage = async (e) => {
     if (m.type === "init") {
       const r = await fetch("fwimg.wasm");
       if (!r.ok) throw new Error("fwimg.wasm: HTTP " + r.status);
-      module = await self.FwimgEngine.compile(await r.arrayBuffer());
+      // Compiled once per worker, while it downloads when the server says
+      // application/wasm; every conversion then starts a new instance of it.
+      try {
+        wasmModule = await WebAssembly.compileStreaming(r.clone());
+      } catch (_) {
+        wasmModule = await self.FwimgEngine.compile(await r.arrayBuffer());
+      }
       self.postMessage({ type: "ready", limits: self.FwimgEngine.limits });
     } else if (m.type === "convert") {
-      if (!module) throw new Error("the engine is not loaded");
-      const res = await self.FwimgEngine.convert(module, new Uint8Array(m.input), m.options, m.name);
-      const transfer = [];
-      if (res.output) {
-        const buf = res.output.buffer.slice(res.output.byteOffset, res.output.byteOffset + res.output.byteLength);
-        res.output = buf;
-        transfer.push(buf);
-      }
-      self.postMessage({ type: "done", id: m.id, result: res }, transfer);
+      if (!wasmModule) throw new Error("the engine is not loaded");
+      // The output goes to the page as soon as the conversion is done: the
+      // two `fwimg info` runs that follow hash the whole image and take longer.
+      const early = (o) => {
+        const transfer = [];
+        if (o.output) {
+          o.output = bufferOf(o.output);
+          transfer.push(o.output);
+        }
+        self.postMessage({ type: "output", id: m.id, result: o }, transfer);
+      };
+      const res = await self.FwimgEngine.convert(wasmModule, new Uint8Array(m.input), m.options, m.name, early);
+      res.output = null; // already delivered
+      self.postMessage({ type: "done", id: m.id, result: res });
     }
   } catch (err) {
     self.postMessage({ type: "error", id: m.id, message: String(err && err.message ? err.message : err) });
