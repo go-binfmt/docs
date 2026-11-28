@@ -32,7 +32,7 @@ error.
 ## Try it in your browser {#playground}
 
 The [fwimg playground](../fwimg-playground/) runs the real command,
-built for WebAssembly (`GOOS=js GOARCH=wasm`, v0.8.0), in a Web Worker: pick an
+built for WebAssembly (`GOOS=js GOARCH=wasm`, v0.9.1), in a Web Worker: pick an
 ELF, Intel HEX, S-record, uImage, UF2 or Verilog file, choose a format and the
 options, and download the result. **Nothing is uploaded**: the page makes no
 request that carries your file, its Content-Security-Policy allows no other
