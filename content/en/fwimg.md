@@ -31,7 +31,12 @@ error.
 
 ## Try it in your browser {#playground}
 
-The [fwimg playground](../fwimg-playground/) runs the real command,
+To see an image rather than convert it, the [graphical
+playground](https://go-binfmt.github.io/playground/) draws the input memory
+map, the flattened output with its fill, and a FIT's tree with every hash
+verified; it reads files in the page and uploads nothing.
+
+The [command playground](../fwimg-playground/) runs the real command,
 built for WebAssembly (`GOOS=js GOARCH=wasm`, v0.9.1), in a Web Worker: pick an
 ELF, Intel HEX, S-record, uImage, UF2 or Verilog file, choose a format and the
 options, and download the result. **Nothing is uploaded**: the page makes no
