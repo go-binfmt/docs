@@ -189,8 +189,9 @@ fwimg -I verilog --verilog-data-width 4 -O ihex -o fw.hex mem.hex
   refused). The reader is strict: magics, block numbers, the block count and the
   flags are checked, and a file container or a not-main-flash block is refused.
   UF2 has no start-address field, so the start address (an ELF's entry or
-  `--entry`) is not written; today fwimg drops it without a message
-  ([#45](https://github.com/go-binfmt/fwimg/issues/45)).
+  `--entry`) is not written, and an explicit `--entry` / `--set-start` prints a
+  warning on stderr saying so (exit status and output unchanged; an ELF's own
+  entry does not warn; [#45](https://github.com/go-binfmt/fwimg/issues/45)).
 - **`-O verilog`** is objcopy's `$readmemh` layout: `@ADDRESS` lines in uppercase
   hex, CRLF line ends. `--verilog-data-width 1..8` is the word width in bytes,
   `--verilog-endian little|big` orders the bytes within a word. Segment addresses
