@@ -17,6 +17,7 @@ uses this module.
 
 ```sh
 go install github.com/go-binfmt/fwimg/cmd/fwimg@latest
+go install -tags hamadryad github.com/go-binfmt/fwimg/cmd/fwimg@latest   # + pre-built --help/--usage tables (release binaries have them)
 ```
 
 ```go
