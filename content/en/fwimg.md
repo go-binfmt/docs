@@ -16,8 +16,7 @@ It moved here from `go-coff/peln/fwimg`, which is now deprecated; `pectl objcopy
 uses this module.
 
 ```sh
-go install github.com/go-binfmt/fwimg/cmd/fwimg@latest
-go install -tags hamadryad github.com/go-binfmt/fwimg/cmd/fwimg@latest   # + pre-built --help/--usage tables (release binaries have them)
+go install github.com/go-binfmt/fwimg/cmd/fwimg@latest   # with the pre-built --help/--usage tables, as the release binaries (since v0.12.0)
 ```
 
 ```go
