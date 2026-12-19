@@ -64,8 +64,9 @@ it, vector by vector, by `TestDifferentialCLI` (32 and 64 bits, both byte orders
   1, nothing written); a FIFO is refused without being opened, so it cannot hang.
 - **`--output` always writes.** With nothing to change (`--set-rpath` to the
   current value, `--remove-needed` of a library not needed, `--print-*`, or
-  `--output` alone) the input is still copied to the output, atomically, keeping
-  its mode and verified like any other write. `--dry-run` writes nothing.
+  `--output` alone) the input is still copied to the output, atomically, and
+  verified like any other write. elfpatch keeps the input's mode; patchelf
+  0.19.3 does not (a 0751 input gave a 0755 output). `--dry-run` writes nothing.
 - **No `.dynamic`.** `--print-rpath`, `--print-needed` and `--print-soname` (on a
   shared object) of a file with no dynamic section fail with exit 1 and "no
   .dynamic: the input file is most likely statically linked", as patchelf does.
@@ -76,7 +77,8 @@ Two deliberate differences from patchelf:
 
 - An **empty library name** for `--add-needed`, given directly or through an
   empty `@FILE`, is refused (exit 1, nothing written), because an entry naming
-  the empty string is never what the caller meant. Not checked against patchelf.
+  the empty string is never what the caller meant. patchelf 0.19.3 accepts it,
+  exits 0 and changes the file.
 - A **dangling symlink** at the `--output` path is replaced by the output file,
   since there is no target to write through. A symlink that resolves is written
   through (the link stays and the file it points to is replaced). The dangling

@@ -8,7 +8,7 @@ weight: 30
 `github.com/go-binfmt/fwimg` converts an ELF executable into the image a
 bootloader or ROM loads at a fixed address: a **flat binary**
 (`objcopy -O binary`), a **Motorola S-record**, **Intel HEX** or a legacy
-**U-Boot uImage** (`mkimage`, optionally gzip or lz4 compressed), a **UF2** file
+**U-Boot uImage** (`mkimage`, optionally gzip, bzip2, lz4 or zstd compressed), a **UF2** file
 (`uf2conv.py`) or a **Verilog hex** memory file (`objcopy -O verilog`). It is a library and a command, in pure Go, with no
 binutils, `srec_cat` or `mkimage` on the build host.
 
@@ -170,14 +170,17 @@ Since v0.7.0:
 ```sh
 fwimg -O uimage --uimage-comp gzip --load 0x80000 --entry 0x80000 -o uImage kernel.elf
 fwimg -O uimage --uimage-comp lz4  --load 0x80000 --entry 0x80000 -o uImage kernel.elf
+fwimg -O uimage --uimage-comp bzip2 --load 0x80000 --entry 0x80000 -o uImage kernel.elf
+fwimg -O uimage --uimage-comp zstd --load 0x80000 --entry 0x80000 -o uImage kernel.elf
 fwimg -O uf2 --uf2-family rp2040 -o fw.uf2 fw.elf        # a family name or a number
 fwimg -O verilog --verilog-data-width 4 -o mem.hex fw.elf
 fwimg -I uf2 -O binary -o fw.bin fw.uf2
 fwimg -I verilog --verilog-data-width 4 -O ihex -o fw.hex mem.hex
 ```
 
-- **`--uimage-comp none|gzip|lz4`** compresses the payload and sets `ih_comp`
-  (gzip 1, lz4 5); `ih_size` and the data CRC cover the compressed bytes, as
+- **`--uimage-comp none|gzip|bzip2|lz4|zstd`** compresses the payload and sets
+  `ih_comp` (gzip 1, bzip2 2, lz4 5, zstd 6; `bzip2` since v0.13.0, `zstd` since
+  v0.14.0); `ih_size` and the data CRC cover the compressed bytes, as
   `mkimage` does. The gzip stream is reproducible (no time, no name, a fixed
   level). Reading a compressed uImage decompresses it, bounded by `--max-size`: a
   decompression bomb is refused, not expanded, and a payload marked gzip that is
