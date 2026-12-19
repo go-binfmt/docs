@@ -116,13 +116,16 @@ Not done, and refused with nothing written: `--set-os-abi`, `--add-debug-tag`,
 `.gnu.version_r` names that live outside `.dynstr`.
 
 Since v0.7.0, a file carrying both `DT_RPATH` and `DT_RUNPATH` is edited as
-patchelf does (`modifyRPath`, patchelf.cc 1798-1965): `--print-rpath` shows the
-`DT_RUNPATH`; `--set-rpath`, `--add-rpath` and `--shrink-rpath` update both
-entries (both point at the new string when it grows) unless `--force-rpath`
-converts the `DT_RUNPATH` into a `DT_RPATH`, which leaves two `DT_RPATH`
-entries, as in patchelf; `--remove-rpath` removes both. With several entries of
-one tag, the last one wins. Earlier versions refused `--set-rpath` on such a
-file.
+patchelf does (`modifyRPath`, patchelf.cc 1809-1970): `--print-rpath` shows the
+`DT_RUNPATH`; `--set-rpath`, `--add-rpath` and `--shrink-rpath` edit the
+`DT_RUNPATH`. When the new value does not fit, or the old string is shared (as
+when both entries point at it), a new string is appended and both entries point
+at it; otherwise the `DT_RUNPATH` string is overwritten in place and a
+`DT_RPATH` with its own string keeps its old value. To clear both, use
+`--remove-rpath`, which removes both. `--force-rpath` converts the `DT_RUNPATH`
+into a `DT_RPATH`, which leaves two `DT_RPATH` entries, as in patchelf. With
+several entries of one tag, the last one wins. Earlier versions refused
+`--set-rpath` on such a file.
 
 ### What "verified" means for a grown file {#grown-verify}
 
