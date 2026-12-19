@@ -3,7 +3,7 @@ module github.com/go-binfmt/docs/e2e
 go 1.27.5
 
 require (
-	github.com/chromedp/cdproto v0.162.1
+	github.com/chromedp/cdproto v0.162.2
 	github.com/chromedp/chromedp v0.24.8
 )
 
