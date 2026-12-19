@@ -45,6 +45,42 @@ written. A value is never truncated.
 | `--allowed-rpath-prefixes a:b` | with `--shrink-rpath`, also drops absolute entries under none of these prefixes (since v0.6.0) |
 | `--remove-needed` | removes the entries; no match is not an error |
 | `--version`, `--output FILE`, `--dry-run` | yes (`--dry-run` is ours) |
+| `--interpreter` | alias of `--set-interpreter`, as in patchelf; an empty value (or an empty `@FILE`) changes nothing, the FILE still being opened and parsed (since v0.8.0) |
+| `--debug`, `PATCHELF_DEBUG` | accepted, no effect: elfpatch prints nothing extra (since v0.8.0) |
+| `--no-sort`, `--no-clobber-old-sections` | accepted for an edit in place, where patchelf ignores them too; **refused** (exit 1, nothing written) when the edit grows the file, because patchelf's unsorted layout is not implemented (since v0.8.0) |
+
+### Command line, as patchelf 0.19.3 {#cli}
+
+Since v0.8.0 these behaviours are taken from patchelf 0.19.3 and checked against
+it, vector by vector, by `TestDifferentialCLI` (32 and 64 bits, both byte orders):
+
+- **`@FILE`.** `--set-interpreter`, `--interpreter`, `--set-soname`,
+  `--set-rpath`, `--add-rpath`, `--add-needed`, `--remove-needed` and `--output`
+  read their value from the file when it starts with `@`: the file's bytes, a
+  trailing newline included. `--replace-needed`, `--allowed-rpath-prefixes`,
+  `--page-size` and the FILE arguments are taken literally. Where patchelf reads
+  anything, elfpatch bounds it: a missing or unreadable file, a directory or other
+  non-regular file, a file over 4 MiB or one holding a NUL byte is an error (exit
+  1, nothing written); a FIFO is refused without being opened, so it cannot hang.
+- **`--output` always writes.** With nothing to change (`--set-rpath` to the
+  current value, `--remove-needed` of a library not needed, `--print-*`, or
+  `--output` alone) the input is still copied to the output, atomically, keeping
+  its mode and verified like any other write. `--dry-run` writes nothing.
+- **No `.dynamic`.** `--print-rpath`, `--print-needed` and `--print-soname` (on a
+  shared object) of a file with no dynamic section fail with exit 1 and "no
+  .dynamic: the input file is most likely statically linked", as patchelf does.
+  elfpatch tests for `PT_DYNAMIC`, patchelf for the `.dynamic` section; the two
+  differ only on a file that has one without the other.
+
+Two deliberate differences from patchelf:
+
+- An **empty library name** for `--add-needed`, given directly or through an
+  empty `@FILE`, is refused (exit 1, nothing written), because an entry naming
+  the empty string is never what the caller meant. Not checked against patchelf.
+- A **dangling symlink** at the `--output` path is replaced by the output file,
+  since there is no target to write through. A symlink that resolves is written
+  through (the link stays and the file it points to is replaced). The dangling
+  case is not in the differential lane.
 
 With several operations on one command line, elfpatch applies them in patchelf's
 order: soname, interpreter, one rpath operation (shrink, else remove, else set,
