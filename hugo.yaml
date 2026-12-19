@@ -6,7 +6,7 @@
 # version of the code the pages describe, or "main" while no release is tagged.
 # The CI sets it through --baseURL, from params.docs.version below; this default
 # is the same build.
-baseURL: "https://go-binfmt.github.io/docs/0.12/"
+baseURL: "https://go-binfmt.github.io/docs/0.14/"
 title: "go-binfmt"
 # ⛔ No languageCode: deprecated in Hugo 0.158 in favour of locale, and the
 # languages block below already says which language this is.

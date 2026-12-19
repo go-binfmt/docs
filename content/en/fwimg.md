@@ -179,7 +179,7 @@ fwimg -I verilog --verilog-data-width 4 -O ihex -o fw.hex mem.hex
 ```
 
 - **`--uimage-comp none|gzip|bzip2|lz4|zstd`** compresses the payload and sets
-  `ih_comp` (gzip 1, bzip2 2, lz4 5, zstd 8; `bzip2` since v0.13.0, `zstd` since
+  `ih_comp` (gzip 1, bzip2 2, lz4 5, zstd 6; `bzip2` since v0.13.0, `zstd` since
   v0.14.0); `ih_size` and the data CRC cover the compressed bytes, as
   `mkimage` does. The gzip stream is reproducible (no time, no name, a fixed
   level). Reading a compressed uImage decompresses it, bounded by `--max-size`: a
