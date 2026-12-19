@@ -97,6 +97,13 @@ else add), remove-needed, replace-needed, add-needed.
   `.dynstr`. Zero-padding a slot that another name points into would corrupt that
   name, so such an edit does not go in place: it grows (below), or, where the file
   cannot grow, is refused (`ErrAmbiguous`).
+- **Two more layouts are refused since v0.8.1.** A file whose version records
+  (Vernaux/Verdaux) visit more entries than the file has bytes, as when many
+  records share one long chain, is refused (`ErrCorrupt`; `ErrVerify` in the
+  verifier); such a 1 MiB file took 17.9 s in `ReplaceNeeded` and is now refused in
+  about 20 ms. And `ReplaceNeeded` refuses (`ErrAmbiguous`) a file where
+  `DT_HASH`, `DT_GNU_HASH` or a `.dynamic` entry overlaps the needed string it
+  would change.
 - **Writes are atomic.** A temporary file in the same directory is created from
   the original, only the edited byte ranges are written into it, the mode
   (including setuid) is applied, and it is renamed over the target. A symlink is
