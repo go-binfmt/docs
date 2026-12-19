@@ -57,7 +57,7 @@ params:
     # The newest release of any tool the pages describe (elfpatch, fwimg):
     # v0.6.0 is /docs/0.6/, and /docs/latest/ follows the newest. Bump it in
     # the same PR that documents a new minor (see README, "Versions").
-    version: "v0.12.0"
+    version: "v0.14.0"
   description: "Pure-Go tooling for binary formats, ELF first: elfpatch edits an executable's interpreter, RUNPATH/RPATH and DT_NEEDED in place, with no C toolchain."
   navbar:
     displayTitle: true
