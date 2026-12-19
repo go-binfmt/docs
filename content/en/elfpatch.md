@@ -112,9 +112,17 @@ section headers, as patchelf does.
 
 Not done, and refused with nothing written: `--set-os-abi`, `--add-debug-tag`,
 `--no-default-lib`, `--clear-symbol-version`, `--rename-dynamic-symbols`,
-`--build-resolution-cache`, a file with a `.note.nixos.ldcache` note, `--set-rpath`
-on a file with both `DT_RPATH` and `DT_RUNPATH`, and `.gnu.version_r` names that
-live outside `.dynstr`.
+`--build-resolution-cache`, a file with a `.note.nixos.ldcache` note, and
+`.gnu.version_r` names that live outside `.dynstr`.
+
+Since v0.7.0, a file carrying both `DT_RPATH` and `DT_RUNPATH` is edited as
+patchelf does (`modifyRPath`, patchelf.cc 1798-1965): `--print-rpath` shows the
+`DT_RUNPATH`; `--set-rpath`, `--add-rpath` and `--shrink-rpath` update both
+entries (both point at the new string when it grows) unless `--force-rpath`
+converts the `DT_RUNPATH` into a `DT_RPATH`, which leaves two `DT_RPATH`
+entries, as in patchelf; `--remove-rpath` removes both. With several entries of
+one tag, the last one wins. Earlier versions refused `--set-rpath` on such a
+file.
 
 ### What "verified" means for a grown file {#grown-verify}
 
