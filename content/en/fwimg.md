@@ -196,10 +196,11 @@ fwimg -I verilog --verilog-data-width 4 -O ihex -o fw.hex mem.hex
   marker); lzo is an `lzop` file with an adler32 checksum per block. Reading
   refuses what the device ignores: bytes after the lzma stream or after the lzo
   terminator, a bad lzo block or header checksum, and an lzma properties byte
-  above 224 (U-Boot refuses that one too). It also refuses `lzop` files that
-  U-Boot would misparse: written with `-F` (no checksum), with a
-  compressed-data checksum, with `--filter`, in several parts, or with the
-  extra-field flag. `lzop`'s default, `-1` to `-9`, `-n`, `--crc32` and a pipe
+  above 224 (U-Boot refuses that one too). It also refuses `lzop` files written
+  with `-F` (no checksum) or with a compressed-data checksum, because U-Boot
+  skips exactly one checksum word per block and would misparse them, and the
+  `lzop` features it does not support: `--filter`, files in several parts and
+  the extra field. `lzop`'s default, `-1` to `-9`, `-n`, `--crc32` and a pipe
   are read. A stated size past `--max-size` is refused before decoding.
 - **`-O uf2`** writes `uf2conv.py`'s layout: blocks of 256 payload bytes, cut where
   the next segment starts, each padded with zeros. `--uf2-family NAME|NUMBER` sets
