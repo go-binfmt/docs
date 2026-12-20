@@ -206,8 +206,10 @@ Differences from patchelf, all deliberate:
   grow by two. When the file has a `PT_PHDR`, the first `PT_LOAD` is extended to
   cover the grown table, where patchelf leaves it short of it. An `ET_EXEC` with
   neither header is still refused (`ErrNoSpace`, exit 1, field `execstack`), alone
-  or combined with another edit, and so is any file without section headers
-  (`ET_DYN` included: exit 1, `no section headers: growing needs them`). In v0.9.x every file with
+  or combined with another edit, and so is an `ET_DYN` without section headers
+  (exit 1, `no section headers: growing needs them`). A file without section
+  headers that already has a `PT_GNU_STACK` or a spare `PT_NULL` is edited in
+  place. In v0.9.x every file with
   neither header was refused, printing `execstack needs 1 bytes but the slot holds
   0, and the file cannot be grown: no PT_GNU_STACK and no spare program header`.
 - **Since v0.10.0** a refused edit leaves the `File` exactly as it was, image and
