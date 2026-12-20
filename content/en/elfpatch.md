@@ -161,6 +161,18 @@ Not done, and refused with nothing written: `--clear-symbol-version`,
 `.dynstr`. (`--set-os-abi`, `--add-debug-tag` and `--no-default-lib` were on this
 list until v0.9.0; see below.)
 
+Since v0.7.0, a file carrying both `DT_RPATH` and `DT_RUNPATH` is edited as
+patchelf does (`modifyRPath`, patchelf.cc 1809-1970): `--print-rpath` shows the
+`DT_RUNPATH`; `--set-rpath`, `--add-rpath` and `--shrink-rpath` edit the
+`DT_RUNPATH`. When the new value does not fit, or the old string is shared (as
+when both entries point at it), a new string is appended and both entries point
+at it; otherwise the `DT_RUNPATH` string is overwritten in place and a
+`DT_RPATH` with its own string keeps its old value. To clear both, use
+`--remove-rpath`, which removes both. `--force-rpath` converts the `DT_RUNPATH`
+into a `DT_RPATH`, which leaves two `DT_RPATH` entries, as in patchelf. With
+several entries of one tag, the last one wins. Earlier versions refused
+`--set-rpath` on such a file.
+
 ## OS ABI, executable stack, `DF_1_NODEFLIB`, `DT_DEBUG` (v0.9.0) {#v090}
 
 Since v0.9.0 elfpatch has the seven flags patchelf had and it lacked. They combine
@@ -169,7 +181,7 @@ declared changes. As in patchelf, a `--print-*` flag wins over the matching edit
 
 | flag | what it does |
 |------|--------------|
-| `--print-os-abi` | prints `EI_OSABI` by name, with patchelf's names |
+| `--print-os-abi` | prints `EI_OSABI` by name, with patchelf's names, or in hexadecimal when the value has no name |
 | `--set-os-abi ABI` | sets `EI_OSABI` in place; an unknown name is refused |
 | `--print-execstack` | prints `execstack: X` (executable), `execstack: -` (not) or `execstack: ?` (no `PT_GNU_STACK` header) |
 | `--clear-execstack`, `--set-execstack` | clear or set `PF_X` of `PT_GNU_STACK`, in place |
@@ -196,24 +208,13 @@ Differences from patchelf, all deliberate:
 - On **big-endian** files `--no-default-lib` writes `DF_1_NODEFLIB` (`0x800`) in the
   file's byte order. patchelf 0.19.3 writes it in the wrong one.
 - `--add-needed ""` and `@<(cmd)` or pipe arguments are refused.
-- `--no-default-lib` and `--add-debug-tag` grow the file, so they need section
-  headers, like every growing edit; on a stripped file without them the edit is
-  refused (exit 1, nothing written).
+- When the entry is missing, `--no-default-lib` and `--add-debug-tag` grow the
+  file and so need section headers, like every growing edit (without them the
+  edit is refused, exit 1, nothing written). When `DT_FLAGS_1` or `DT_DEBUG`
+  already exists they edit in place, or do nothing, and need none.
 
 Also fixed in v0.9.0: the temporary file used when `--output` is a FIFO or a
 device stays at mode 0600, and no longer takes the input file's mode.
-
-Since v0.7.0, a file carrying both `DT_RPATH` and `DT_RUNPATH` is edited as
-patchelf does (`modifyRPath`, patchelf.cc 1809-1970): `--print-rpath` shows the
-`DT_RUNPATH`; `--set-rpath`, `--add-rpath` and `--shrink-rpath` edit the
-`DT_RUNPATH`. When the new value does not fit, or the old string is shared (as
-when both entries point at it), a new string is appended and both entries point
-at it; otherwise the `DT_RUNPATH` string is overwritten in place and a
-`DT_RPATH` with its own string keeps its old value. To clear both, use
-`--remove-rpath`, which removes both. `--force-rpath` converts the `DT_RUNPATH`
-into a `DT_RPATH`, which leaves two `DT_RPATH` entries, as in patchelf. With
-several entries of one tag, the last one wins. Earlier versions refused
-`--set-rpath` on such a file.
 
 ### What "verified" means for a grown file {#grown-verify}
 
