@@ -184,7 +184,7 @@ declared changes. As in patchelf, a `--print-*` flag wins over the matching edit
 | `--print-os-abi` | prints `EI_OSABI` by name, with patchelf's names, or in hexadecimal when the value has no name |
 | `--set-os-abi ABI` | sets `EI_OSABI` in place; an unknown name is refused |
 | `--print-execstack` | prints `execstack: X` (executable), `execstack: -` (not) or `execstack: ?` (no `PT_GNU_STACK` header) |
-| `--clear-execstack`, `--set-execstack` | clear or set `PF_X` of `PT_GNU_STACK`, in place |
+| `--clear-execstack`, `--set-execstack` | clear or set `PF_X` of `PT_GNU_STACK`, in place; without one, reuse a spare `PT_NULL` or (since v0.10.0) grow the program header table (see below) |
 | `--no-default-lib` | ORs `DF_1_NODEFLIB` into `DT_FLAGS_1`; adds the entry (growing the file) when there is none |
 | `--add-debug-tag` | adds `DT_DEBUG` (growing the file); nothing happens when it is present |
 
@@ -199,12 +199,17 @@ elfpatch --no-default-lib --add-debug-tag bin/tool
 
 Differences from patchelf, all deliberate:
 
-- `--set-execstack` and `--clear-execstack` need a `PT_GNU_STACK` header or a spare
-  `PT_NULL` one (initialised whole: type, flags, alignment 1). Without either the
-  edit is refused, nothing written, where patchelf adds a header and grows the
-  file. On a file with neither, v0.9.0 prints `elfpatch: a.elf: elfpatch:
-  execstack needs 1 bytes but the slot holds 0, and the file cannot be grown: no
-  PT_GNU_STACK and no spare program header` and exits 1.
+- `--set-execstack` and `--clear-execstack` use the `PT_GNU_STACK` header, else a
+  spare `PT_NULL` one (initialised whole: type, flags, alignment 1). **Since
+  v0.10.0**, a file with neither grows its program header table by one entry and
+  gets a new `PT_GNU_STACK`, as patchelf does (the first `PT_LOAD` is extended to
+  cover the grown table, where patchelf leaves it short of it). An `ET_EXEC` whose table cannot grow is still
+  refused (`ErrNoSpace`, exit 1, field `execstack`). In v0.9.x every file with
+  neither header was refused, printing `execstack needs 1 bytes but the slot holds
+  0, and the file cannot be grown: no PT_GNU_STACK and no spare program header`.
+- **Since v0.10.0** a refused edit leaves the `File` exactly as it was, image and
+  parsed state: every editing method runs as one transaction, so a later edit in
+  the same `Patch` callback behaves as if the refused one had not been tried.
 - On **big-endian** files `--no-default-lib` writes `DF_1_NODEFLIB` (`0x800`) in the
   file's byte order. patchelf 0.19.3 writes it in the wrong one.
 - `--add-needed ""` and `@<(cmd)` or pipe arguments are refused.
