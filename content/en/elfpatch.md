@@ -155,10 +155,53 @@ section headers, as patchelf does.
 | `--replace-needed OLD NEW` | in place when it fits and is unshared, else appended; the version-needed file names follow |
 | `--page-size N` | page size for the layout |
 
-Not done, and refused with nothing written: `--set-os-abi`, `--add-debug-tag`,
-`--no-default-lib`, `--clear-symbol-version`, `--rename-dynamic-symbols`,
-`--build-resolution-cache`, a file with a `.note.nixos.ldcache` note, and
-`.gnu.version_r` names that live outside `.dynstr`.
+Not done, and refused with nothing written: `--clear-symbol-version`,
+`--rename-dynamic-symbols`, `--build-resolution-cache`, a file with a
+`.note.nixos.ldcache` note, and `.gnu.version_r` names that live outside
+`.dynstr`. (`--set-os-abi`, `--add-debug-tag` and `--no-default-lib` were on this
+list until v0.9.0; see below.)
+
+## OS ABI, executable stack, `DF_1_NODEFLIB`, `DT_DEBUG` (v0.9.0) {#v090}
+
+Since v0.9.0 elfpatch has the seven flags patchelf had and it lacked. They combine
+with every edit that grows the file, and the check after writing compares the
+declared changes. As in patchelf, a `--print-*` flag wins over the matching edit.
+
+| flag | what it does |
+|------|--------------|
+| `--print-os-abi` | prints `EI_OSABI` by name, with patchelf's names |
+| `--set-os-abi ABI` | sets `EI_OSABI` in place; an unknown name is refused |
+| `--print-execstack` | prints `execstack: X` (executable), `execstack: -` (not) or `execstack: ?` (no `PT_GNU_STACK` header) |
+| `--clear-execstack`, `--set-execstack` | clear or set `PF_X` of `PT_GNU_STACK`, in place |
+| `--no-default-lib` | ORs `DF_1_NODEFLIB` into `DT_FLAGS_1`; adds the entry (growing the file) when there is none |
+| `--add-debug-tag` | adds `DT_DEBUG` (growing the file); nothing happens when it is present |
+
+```sh
+elfpatch --print-os-abi bin/tool                 # System V
+elfpatch --set-os-abi GNU bin/tool
+elfpatch --print-os-abi bin/tool                 # Linux (patchelf's spelling of GNU)
+elfpatch --print-execstack bin/tool
+elfpatch --clear-execstack bin/tool
+elfpatch --no-default-lib --add-debug-tag bin/tool
+```
+
+Differences from patchelf, all deliberate:
+
+- `--set-execstack` and `--clear-execstack` need a `PT_GNU_STACK` header or a spare
+  `PT_NULL` one (initialised whole: type, flags, alignment 1). Without either the
+  edit is refused, nothing written, where patchelf adds a header and grows the
+  file. On a file with neither, v0.9.0 prints `elfpatch: a.elf: elfpatch:
+  execstack needs 1 bytes but the slot holds 0, and the file cannot be grown: no
+  PT_GNU_STACK and no spare program header` and exits 1.
+- On **big-endian** files `--no-default-lib` writes `DF_1_NODEFLIB` (`0x800`) in the
+  file's byte order. patchelf 0.19.3 writes it in the wrong one.
+- `--add-needed ""` and `@<(cmd)` or pipe arguments are refused.
+- `--no-default-lib` and `--add-debug-tag` grow the file, so they need section
+  headers, like every growing edit; on a stripped file without them the edit is
+  refused (exit 1, nothing written).
+
+Also fixed in v0.9.0: the temporary file used when `--output` is a FIFO or a
+device stays at mode 0600, and no longer takes the input file's mode.
 
 Since v0.7.0, a file carrying both `DT_RPATH` and `DT_RUNPATH` is edited as
 patchelf does (`modifyRPath`, patchelf.cc 1809-1970): `--print-rpath` shows the
