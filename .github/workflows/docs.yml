@@ -26,8 +26,8 @@ env:
   HUGO_SHA256: "4d84519b9f619e6d4c3fb45a50157abeabeb724f859c60605f44c23def6e1169"
   DOCS_URL: "https://go-binfmt.github.io/docs"
   # The fwimg release the playground runs, and the sha256 of its three assets.
-  FWIMG_TAG: "v0.12.1"
-  FWIMG_WASM_SHA256: "d5d006cb8d83d58d0a44befff82d1975fc0d5cdfdee7bd044978a04230bea9ab"
+  FWIMG_TAG: "v0.15.0"
+  FWIMG_WASM_SHA256: "486305d264d5d7a53cdfe4c3aafc134ba07e03782adc5c94075206167d700012"
   FWIMG_WASMEXEC_SHA256: "0c949f4996f9a89698e4b5c586de32249c3b69b7baadb64d220073cc04acba14"
   FWIMG_ENGINE_SHA256: "3cb96659c777dc0a64f122fc2f5f0fe01bf982d57323ed89ec256a1bbd4a19f9"
 
