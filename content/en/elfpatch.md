@@ -201,10 +201,13 @@ Differences from patchelf, all deliberate:
 
 - `--set-execstack` and `--clear-execstack` use the `PT_GNU_STACK` header, else a
   spare `PT_NULL` one (initialised whole: type, flags, alignment 1). **Since
-  v0.10.0**, a file with neither grows its program header table by one entry and
-  gets a new `PT_GNU_STACK`, as patchelf does (the first `PT_LOAD` is extended to
-  cover the grown table, where patchelf leaves it short of it). An `ET_EXEC` whose table cannot grow is still
-  refused (`ErrNoSpace`, exit 1, field `execstack`). In v0.9.x every file with
+  v0.10.0**, a file with neither gets a new `PT_GNU_STACK` entry, and usually a
+  new `PT_LOAD` as well, as with any growth of a shared object, so `e_phnum` can
+  grow by two. When the file has a `PT_PHDR`, the first `PT_LOAD` is extended to
+  cover the grown table, where patchelf leaves it short of it. An `ET_EXEC` with
+  neither header is still refused (`ErrNoSpace`, exit 1, field `execstack`), alone
+  or combined with another edit, and so is any file without section headers
+  (`ET_DYN` included: exit 1, `no section headers: growing needs them`). In v0.9.x every file with
   neither header was refused, printing `execstack needs 1 bytes but the slot holds
   0, and the file cannot be grown: no PT_GNU_STACK and no spare program header`.
 - **Since v0.10.0** a refused edit leaves the `File` exactly as it was, image and
