@@ -155,11 +155,12 @@ section headers, as patchelf does.
 | `--replace-needed OLD NEW` | in place when it fits and is unshared, else appended; the version-needed file names follow |
 | `--page-size N` | page size for the layout |
 
-Not done, and refused with nothing written: `--clear-symbol-version`,
-`--rename-dynamic-symbols`, `--build-resolution-cache`, a file with a
-`.note.nixos.ldcache` note, and `.gnu.version_r` names that live outside
-`.dynstr`. (`--set-os-abi`, `--add-debug-tag` and `--no-default-lib` were on this
-list until v0.9.0; see below.)
+Not done, and refused with nothing written: `--build-resolution-cache`, an
+allocated `.note.nixos.ldcache` note (or one inside a `PT_NOTE`), and
+`.gnu.version_r` names that live outside `.dynstr`. (`--set-os-abi`,
+`--add-debug-tag` and `--no-default-lib` were on this list until v0.9.0, and
+`--clear-symbol-version` and `--rename-dynamic-symbols` until v0.12.0; see
+below.)
 
 Since v0.7.0, a file carrying both `DT_RPATH` and `DT_RUNPATH` is edited as
 patchelf does (`modifyRPath`, patchelf.cc 1809-1970): `--print-rpath` shows the
@@ -225,6 +226,55 @@ Differences from patchelf, all deliberate:
 
 Also fixed in v0.9.0: the temporary file used when `--output` is a FIFO or a
 device stays at mode 0600, and no longer takes the input file's mode.
+
+## Symbol versions and symbol names (v0.12.0) {#v0120}
+
+Since v0.12.0 elfpatch has the two symbol flags patchelf has and it lacked
+(go-binfmt/elfpatch#42, #43; the issue is #16). Both are atomic and the check
+after writing accepts exactly the declared changes.
+
+| flag | what it does |
+|------|--------------|
+| `--clear-symbol-version SYM` | repeatable; writes `VER_NDX_GLOBAL` (1) into `.gnu.version` for every `.dynsym` entry named SYM, in place (the file size does not change); entries already at 1 are left alone |
+| `--rename-dynamic-symbols MAPFILE` | one `OLD NEW` per line (blank lines ignored); appends the new names to `.dynstr`, rebuilds `.hash` and `.gnu.hash`, reorders `.dynsym` by the new `.gnu.hash` buckets and moves `.gnu.version` and the relocation symbol indices with it; the file may grow |
+
+```sh
+elfpatch --clear-symbol-version memcpy bin/tool
+printf 'foo foo_v2\n' > renames.txt
+elfpatch --rename-dynamic-symbols renames.txt lib/libfoo.so.1
+```
+
+Differences from patchelf 0.18.0 (the black-box oracle), all deliberate:
+
+- `--clear-symbol-version` refuses an unknown or empty name and a file without
+  `.gnu.version` (`ErrNoSymbol`, `ErrUnsupported`, `ErrNoVersym`), with nothing
+  written; patchelf succeeds silently on an unknown name. One unknown name among
+  several refuses all of them.
+- `--rename-dynamic-symbols` refuses an OLD that is not a dynamic symbol
+  (`ErrNoSymbol`), where patchelf ignores it. A duplicate OLD, a second rename of
+  one symbol, a rename together with `--clear-symbol-version`, and MIPS are
+  refused too.
+- The map file is untrusted: at most 1 MiB, 65536 entries, names of at most 4096
+  bytes, no NUL, no `@` version tag, no empty name.
+- The reorder follows only what is known to hold `.dynsym` indices (`.hash`,
+  `.gnu.hash`, `.gnu.version`, `SHT_REL` and `SHT_RELA`). It refuses, with nothing
+  written, any other section tied to `.dynsym`, Android packed relocations,
+  `SHT_CREL` and `DT_CREL`, `SHT_SUNW_syminfo` and `DT_SYMINFO`, a dynamic tag in
+  the OS range that toolchains do not write, and a `.gnu.hash` whose second shift
+  is 32 or more.
+- The output is not byte-identical to patchelf's (the layout differs); the renamed
+  symbol sets are equal and the renamed programs run.
+
+Also in v0.12.0, a non-allocated `.note.nixos.ldcache` section outside every
+`PT_NOTE` (what `patchelf --build-resolution-cache` writes) no longer refuses an
+edit that grows the file: the section is dropped. An edit in place keeps it. An
+allocated note, or one inside a `PT_NOTE`, is still refused. (patchelf 0.18.0
+keeps the note on growth; this follows the report in issue #16 and is not pinned
+against the oracle.) The release also carries text-only corrections to messages
+and comments (#41). Since v0.11.0 the work a hostile file can cause is bounded
+by a budget of `max(8 units x file size, 1 MiB)` per edit, per layout and per
+query; a refusal is `ErrCorrupt`, and `ShrinkRpath` has its own budget
+(`ErrTooMuchWork`).
 
 ### What "verified" means for a grown file {#grown-verify}
 
