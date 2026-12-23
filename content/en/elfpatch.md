@@ -251,9 +251,10 @@ Differences from patchelf 0.18.0 (the black-box oracle), all deliberate:
   written; patchelf succeeds silently on an unknown name. One unknown name among
   several refuses all of them.
 - `--rename-dynamic-symbols` refuses an OLD that is not a dynamic symbol
-  (`ErrNoSymbol`), where patchelf ignores it. A duplicate OLD, a second rename of
-  one symbol, a rename together with `--clear-symbol-version`, and MIPS are
-  refused too.
+  (`ErrNoSymbol`), where patchelf ignores it. A duplicate OLD, a rename together with
+  `--clear-symbol-version`, and MIPS are refused too. At the library level, a
+  second `RenameDynamicSymbols` call on the same `File` is refused with
+  `ErrUnsupported` (rename once, with every pair in one map).
 - The map file is untrusted: at most 1 MiB, 65536 entries, names of at most 4096
   bytes, no NUL, no `@` version tag, no empty name.
 - The reorder follows only what is known to hold `.dynsym` indices (`.hash`,
