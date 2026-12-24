@@ -8,7 +8,7 @@ Versioned documentation for [go-binfmt](https://github.com/go-binfmt), built wit
 ## Local preview
 
 ```bash
-git submodule update --init --recursive   # themes/hextra, pinned at a release tag (v0.26.0)
+git submodule update --init --recursive   # themes/hextra, pinned at a release tag (v0.27.0)
 hugo server                               # http://localhost:1313
 ```
 
