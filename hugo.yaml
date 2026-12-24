@@ -12,7 +12,7 @@ title: "go-binfmt"
 # languages block below already says which language this is.
 
 # themes/hextra is the tannevaled/hextra fork, pinned at a release tag as a
-# submodule (v0.24.1): upstream Hextra plus opt-in features (partial menu
+# submodule (v0.26.0):upstream Hextra plus opt-in features (partial menu
 # items, combos, related-sites menu, page subtitle and history, darkreaderLock).
 theme: hextra
 
@@ -69,8 +69,6 @@ params:
     enable: true
     displayCopyright: false
     displayPoweredBy: false
-  page:
-    width: normal
   editURL:
     enable: true
     base: "https://github.com/go-binfmt/docs/edit/main/content/en"
